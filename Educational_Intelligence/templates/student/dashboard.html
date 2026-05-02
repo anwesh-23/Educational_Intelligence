@@ -1,0 +1,138 @@
+{% extends 'base.html' %}
+{% block title %}Student Dashboard{% endblock %}
+
+{% block content %}
+<div style="padding:2rem;">
+
+  <!-- Page Header -->
+  <div style="margin-bottom:2rem;">
+    <h1 style="font-size:1.8rem;font-weight:800;">Welcome back, <span class="gradient-text">{{ session.name }}</span> 👋</h1>
+    <p style="color:var(--text-secondary);margin-top:.25rem;">Here's your learning overview and latest insights.</p>
+  </div>
+
+  <!-- Stats Cards -->
+  <div class="stats-grid stagger" style="margin-bottom:2rem;">
+    <div class="stat-card animate-fade-up">
+      <div class="icon">⏱️</div>
+      <div class="value">{{ report.Avg_Hours if report else '—' }}</div>
+      <div class="label">Avg. Hours / Day</div>
+    </div>
+    <div class="stat-card animate-fade-up">
+      <div class="icon">🎯</div>
+      <div class="value">{{ report.Avg_Marks if report else '—' }}</div>
+      <div class="label">Avg. Marks</div>
+    </div>
+    <div class="stat-card animate-fade-up">
+      <div class="icon">📚</div>
+      <div class="value">{{ enrolled_count }}</div>
+      <div class="label">Active Subjects</div>
+    </div>
+    <div class="stat-card animate-fade-up">
+      <div class="icon">⚡</div>
+      <div class="value">{{ report.Efficiency_Score if report else '—' }}%</div>
+      <div class="label">Efficiency Score</div>
+    </div>
+    <div class="stat-card animate-fade-up">
+      <div class="icon">📉</div>
+      {% if report %}
+        {% set gap = report.Effort_Outcome_Gap | float %}
+        <div class="value" style="color:{% if gap > 0 %}var(--green){% else %}var(--red){% endif %};">
+          {{ "%.1f"|format(gap) }}
+        </div>
+      {% else %}
+        <div class="value">—</div>
+      {% endif %}
+      <div class="label">Effort–Outcome Gap</div>
+    </div>
+  </div>
+
+  <!-- Grid: Recent Activity + Quick Actions -->
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;margin-bottom:2rem;">
+
+    <!-- Recent Effort Logs -->
+    <div class="card">
+      <h2 style="font-size:1rem;font-weight:700;margin-bottom:1rem;color:var(--cyan);">📝 Recent Effort Logs</h2>
+      {% if recent_logs %}
+      <div class="table-container">
+        <table>
+          <thead><tr><th>Date</th><th>Subject</th><th>Hours</th><th>Difficulty</th></tr></thead>
+          <tbody>
+            {% for log in recent_logs %}
+            <tr>
+              <td>{{ log.Date }}</td>
+              <td><strong>{{ log.Subject_Name }}</strong></td>
+              <td>{{ log.Hours_Studied }}h</td>
+              <td>
+                <span class="badge {% if log.Difficulty_Level in ['Easy'] %}badge-green{% elif log.Difficulty_Level in ['Moderate','Challenging'] %}badge-yellow{% else %}badge-red{% endif %}">
+                  {{ log.Difficulty_Level }}
+                </span>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p style="color:var(--text-muted);font-size:.9rem;">No effort logs yet. <a href="{{ url_for('student.effort_log') }}">Log your first session →</a></p>
+      {% endif %}
+    </div>
+
+    <!-- Recent Performance -->
+    <div class="card">
+      <h2 style="font-size:1rem;font-weight:700;margin-bottom:1rem;color:var(--purple-light);">📊 Recent Performance</h2>
+      {% if recent_perf %}
+      <div class="table-container">
+        <table>
+          <thead><tr><th>Date</th><th>Subject</th><th>Marks</th><th>Type</th></tr></thead>
+          <tbody>
+            {% for p in recent_perf %}
+            <tr>
+              <td>{{ p.Exam_Date }}</td>
+              <td><strong>{{ p.Subject_Name }}</strong></td>
+              <td style="color:{% if p.Marks >= 75 %}var(--green){% elif p.Marks >= 50 %}var(--yellow){% else %}var(--red){% endif %};font-weight:700;">
+                {{ p.Marks }}
+              </td>
+              <td><span class="badge badge-blue">{{ p.Exam_Type }}</span></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p style="color:var(--text-muted);font-size:.9rem;">No performance records yet.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Teacher Feedback + Quick Actions -->
+  <div style="display:grid;grid-template-columns:2fr 1fr;gap:1.5rem;">
+
+    <!-- Feedback -->
+    <div class="card">
+      <h2 style="font-size:1rem;font-weight:700;margin-bottom:1rem;color:var(--yellow);">💬 Teacher Feedback</h2>
+      {% if feedback_list %}
+        {% for fb in feedback_list %}
+        <div style="border-left:3px solid var(--cyan);padding:.75rem 1rem;margin-bottom:.75rem;background:rgba(0,229,255,.04);border-radius:0 8px 8px 0;">
+          <div style="font-size:.8rem;color:var(--text-muted);">{{ fb.Teacher_Name }} · {{ fb.Subject_Name }} · {{ fb.Date }}</div>
+          <div style="margin:.3rem 0;font-size:.9rem;color:var(--text-primary);">{{ fb.Comments }}</div>
+          <div>{{ '⭐' * fb.Rating }}</div>
+        </div>
+        {% endfor %}
+      {% else %}
+        <p style="color:var(--text-muted);font-size:.9rem;">No feedback received yet.</p>
+      {% endif %}
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="card">
+      <h2 style="font-size:1rem;font-weight:700;margin-bottom:1rem;">🚀 Quick Actions</h2>
+      <div style="display:flex;flex-direction:column;gap:.75rem;">
+        <a href="{{ url_for('student.effort_log') }}"   class="btn btn-primary" style="justify-content:center;">📝 Log Effort</a>
+        <a href="{{ url_for('student.study_session') }}" class="btn btn-secondary" style="justify-content:center;">⏲️ Study Session</a>
+        <a href="{{ url_for('student.performance') }}"  class="btn btn-secondary" style="justify-content:center;">📊 View Marks</a>
+        <a href="{{ url_for('analytics.dashboard') }}"  class="btn btn-purple"    style="justify-content:center;">📈 Analytics</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

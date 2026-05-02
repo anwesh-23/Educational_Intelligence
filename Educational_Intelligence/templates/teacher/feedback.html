@@ -1,0 +1,96 @@
+{% extends 'base.html' %}
+{% block title %}Submit Feedback{% endblock %}
+
+{% block navbar %}{% endblock %}
+
+{% block content %}
+<div class="layout-sidebar">
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div style="width:32px;height:32px;background:var(--gradient-btn);border-radius:8px;display:grid;place-items:center;font-size:1rem;">🎓</div>
+      EdinIntel
+    </div>
+    <nav class="sidebar-nav">
+      <a href="{{ url_for('teacher.dashboard') }}">📊 Dashboard</a>
+      <a href="{{ url_for('teacher.feedback') }}" class="active">💬 Feedback</a>
+      <a href="{{ url_for('teacher.add_performance') }}">✏️ Add Marks</a>
+      <a href="{{ url_for('analytics.dashboard') }}">📈 Analytics</a>
+      <a href="{{ url_for('analytics.reports') }}">📄 Reports</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-user">
+        <div class="avatar">{{ session.name[0]|upper }}</div>
+        <div class="info"><strong>{{ session.name }}</strong><span>Teacher</span></div>
+      </div>
+      <a href="{{ url_for('auth.logout') }}" style="display:block;margin-top:.75rem;font-size:.8rem;color:var(--text-muted);">🚪 Logout</a>
+    </div>
+  </aside>
+
+  <div class="main-content" style="padding:2rem;">
+    <h1 style="font-size:1.4rem;font-weight:800;margin-bottom:1.5rem;">💬 Submit Student Feedback</h1>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:2rem;">
+      <div class="card">
+        <h2 style="font-size:1rem;font-weight:700;margin-bottom:1.25rem;color:var(--cyan);">New Feedback</h2>
+        <form method="POST">
+          <div class="form-group" style="margin-bottom:1rem;">
+            <label>Student</label>
+            <select name="student_id" class="form-control" required>
+              <option value="">— Select Student —</option>
+              {% for s in students %}
+              <option value="{{ s.Student_ID }}">{{ s.Name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group" style="margin-bottom:1rem;">
+            <label>Subject</label>
+            <select name="subject_id" class="form-control" required>
+              <option value="">— Select Subject —</option>
+              {% for s in subjects %}
+              <option value="{{ s.Subject_ID }}">{{ s.Subject_Name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group" style="margin-bottom:1rem;">
+            <label>Rating (1–5 ⭐)</label>
+            <select name="rating" class="form-control" required>
+              <option value="">— Select Rating —</option>
+              <option value="1">1 ⭐ — Poor</option>
+              <option value="2">2 ⭐⭐ — Below Average</option>
+              <option value="3">3 ⭐⭐⭐ — Average</option>
+              <option value="4">4 ⭐⭐⭐⭐ — Good</option>
+              <option value="5">5 ⭐⭐⭐⭐⭐ — Excellent</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin-bottom:1rem;">
+            <label>Date</label>
+            <input type="date" name="date" class="form-control" value="{{ today }}">
+          </div>
+          <div class="form-group" style="margin-bottom:1.5rem;">
+            <label>Comments</label>
+            <textarea name="comments" class="form-control" rows="4"
+                      placeholder="Enter detailed feedback for the student..."></textarea>
+          </div>
+          <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;">
+            ✅ Submit Feedback
+          </button>
+        </form>
+      </div>
+
+      <!-- Past Feedback -->
+      <div class="card">
+        <h2 style="font-size:1rem;font-weight:700;margin-bottom:1rem;color:var(--purple-light);">Recent Feedback Given</h2>
+        {% for fb in past_feedback %}
+        <div style="border-left:3px solid var(--purple-light);padding:.75rem 1rem;margin-bottom:.75rem;background:rgba(124,58,237,.05);border-radius:0 8px 8px 0;">
+          <div style="font-size:.8rem;color:var(--text-muted);">{{ fb.Student_Name }} · {{ fb.Subject_Name }} · {{ fb.Date }}</div>
+          <div style="margin:.3rem 0;font-size:.88rem;color:var(--text-secondary);">{{ fb.Comments }}</div>
+          <div>{{ '⭐' * fb.Rating }}</div>
+        </div>
+        {% else %}
+        <p style="color:var(--text-muted);font-size:.9rem;">No feedback submitted yet.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

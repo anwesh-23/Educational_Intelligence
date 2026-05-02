@@ -1,0 +1,405 @@
+{% extends 'base.html' %}
+{% block title %}AI Analytics &amp; Insights{% endblock %}
+{% block body_class %}theme-light{% endblock %}
+
+{% block extra_css %}
+<style>
+  body.theme-light { background: #eef2f7; }
+  .analytics-wrap { padding: 1.5rem 2rem; }
+  .analytics-header { margin-bottom: 1.5rem; }
+  .analytics-header h1 { font-size: 1.8rem; font-weight: 900; color: #1e293b; }
+  .analytics-header h1 span { border-bottom: 3px solid #00b4d8; padding-bottom: 2px; }
+  .analytics-header p { font-size: .9rem; color: #64748b; margin-top:.25rem; }
+
+  .top-nav-tabs {
+    display: flex;
+    gap: 2rem;
+    margin-bottom: 1.5rem;
+    border-bottom: 1px solid #e2e8f0;
+  }
+  .top-nav-tabs a {
+    font-size: .95rem;
+    font-weight: 600;
+    color: #64748b;
+    padding-bottom: .75rem;
+    border-bottom: 2px solid transparent;
+    text-decoration: none;
+    transition: color .2s, border-color .2s;
+  }
+  .top-nav-tabs a.active, .top-nav-tabs a:hover {
+    color: #00b4d8;
+    border-bottom-color: #00b4d8;
+  }
+
+  .analytics-grid {
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    gap: 1.25rem;
+    margin-bottom: 1.25rem;
+  }
+
+  /* AI Insights Panel */
+  .ai-insights-panel {
+    background: #fff;
+    border: 2px solid #00b4d8;
+    border-radius: 16px;
+    padding: 1.25rem;
+  }
+  .ai-insights-panel h2 {
+    font-size: 1rem;
+    font-weight: 800;
+    color: #1e293b;
+    margin-bottom: 1rem;
+  }
+  .insight-card {
+    background: #f8fbff;
+    border: 1px solid #e0f2fe;
+    border-radius: 10px;
+    padding: .85rem 1rem;
+    margin-bottom: .75rem;
+    font-size: .84rem;
+    color: #475569;
+    display: flex;
+    gap: .5rem;
+    align-items: flex-start;
+  }
+  .insight-icon { font-size: 1rem; flex-shrink: 0; }
+
+  /* Heatmap */
+  .heatmap-panel {
+    background: #fff;
+    border-radius: 16px;
+    padding: 1.25rem;
+    border: 1px solid #e2e8f0;
+  }
+  .heatmap-panel h2 {
+    font-size: 1rem;
+    font-weight: 700;
+    color: #1e293b;
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .heatmap-subject-row {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    margin-bottom: .4rem;
+  }
+  .heatmap-label {
+    font-size: .75rem;
+    color: #64748b;
+    width: 120px;
+    flex-shrink: 0;
+    text-align: right;
+  }
+  .heatmap-cells {
+    display: flex;
+    gap: 3px;
+    flex: 1;
+  }
+  .hm-cell {
+    width: 18px; height: 18px;
+    border-radius: 3px;
+    background: #e2e8f0;
+    transition: transform .1s;
+    cursor: pointer;
+  }
+  .hm-cell:hover { transform: scale(1.3); }
+  .hm-cell.lv1 { background: #bae6fd; }
+  .hm-cell.lv2 { background: #7dd3fc; }
+  .hm-cell.lv3 { background: #38bdf8; }
+  .hm-cell.lv4 { background: #0ea5e9; }
+  .hm-cell.lv5 { background: #0284c7; }
+
+  /* Bottom Charts Grid */
+  .bottom-charts {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 1.25rem;
+  }
+  .chart-panel {
+    background: #fff;
+    border-radius: 16px;
+    padding: 1.25rem;
+    border: 1px solid #e2e8f0;
+  }
+  .chart-panel h2 {
+    font-size: .9rem;
+    font-weight: 700;
+    color: #1e293b;
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  @media (max-width: 1024px) {
+    .analytics-grid { grid-template-columns: 1fr; }
+    .bottom-charts { grid-template-columns: 1fr; }
+  }
+</style>
+{% endblock %}
+
+{% block navbar %}
+<nav style="background:#fff;border-bottom:1px solid #e2e8f0;padding:0 2rem;height:56px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;">
+  <div style="display:flex;align-items:center;gap:.5rem;font-weight:700;color:#1e293b;font-size:1rem;">
+    🎓 Education Intelligence
+  </div>
+  <div class="top-nav-tabs" style="margin-bottom:0;border:none;">
+    <a href="{{ url_for('student.dashboard') if session.role == 'student' else url_for('teacher.dashboard') }}">Dashboard</a>
+    <a href="{{ url_for('analytics.dashboard') }}" class="active">Analytics</a>
+    <a href="{{ url_for('analytics.reports') }}">Reports</a>
+  </div>
+  <a href="{{ url_for('auth.logout') }}" style="font-size:.85rem;color:#64748b;">Logout</a>
+</nav>
+{% endblock %}
+
+{% block content %}
+<div class="analytics-wrap">
+  <div class="analytics-header">
+    <h1>AI Analytics &amp; Insights <span>Gap Analysis</span></h1>
+    <p>Education Intelligence – Effort-Outcome Gap Analyzer</p>
+  </div>
+
+  <div class="analytics-grid">
+
+    <!-- ── AI Insights Panel ── -->
+    <div class="ai-insights-panel">
+      <h2>🧠 AI Insights</h2>
+      {% if summaries %}
+        {% set s = summaries[0] %}
+        {% set eff = [s.Efficiency_Score | float, 100] | min %}
+        <div class="insight-card">
+          <span class="insight-icon">🧠</span>
+          <span>
+          {% if s.Effort_Outcome_Gap < -20 %}
+            High effort but low outcome detected. Focus on targeted practice and concept clarity.
+          {% elif eff >= 75 %}
+            Excellent efficiency! Your study methods are working well.
+          {% elif eff >= 50 %}
+            Moderate performance. Try active recall and spaced repetition techniques.
+          {% else %}
+            Improvement needed. Consider seeking tutoring and reviewing your study strategy.
+          {% endif %}
+          </span>
+        </div>
+        <div class="insight-card">
+          <span class="insight-icon">📈</span>
+          <span>Avg Effort: <strong>{{ s.Avg_Hours }}h/day</strong> | Avg Marks: <strong>{{ s.Avg_Marks }}%</strong></span>
+        </div>
+        <div class="insight-card">
+          <span class="insight-icon">⚡</span>
+          <span>
+            Efficiency Score: <strong>{{ eff }}%</strong>.
+            {% if eff < 50 %}More focused study recommended.{% elif eff < 75 %}On track — keep improving!{% else %}Keep it up!{% endif %}
+          </span>
+        </div>
+        <div class="insight-card">
+          <span class="insight-icon">📉</span>
+          <span>
+            Effort-Outcome Gap: <strong style="color:{% if s.Effort_Outcome_Gap >= 0 %}#10b981{% else %}#ef4444{% endif %};">{{ s.Effort_Outcome_Gap }}</strong>
+            {% if s.Effort_Outcome_Gap >= 0 %} (Performing above expected level){% else %} (Below expected outcome for effort invested){% endif %}
+          </span>
+        </div>
+      {% else %}
+        <div class="insight-card"><span class="insight-icon">ℹ️</span> No analytics data yet. Start logging effort!</div>
+      {% endif %}
+    </div>
+
+    <!-- ── Study Consistency Heatmap ── -->
+    <div class="heatmap-panel">
+      <h2>Study Consistency (Last 30 Days) <span style="font-size:.8rem;font-weight:400;color:#64748b;">Filters ▾</span></h2>
+      <div id="heatmapContainer">
+        <p style="color:#94a3b8;font-size:.85rem;text-align:center;padding:1rem;">Loading heatmap…</p>
+      </div>
+      <div style="display:flex;align-items:center;gap:.5rem;margin-top:1rem;font-size:.75rem;color:#94a3b8;">
+        Less
+        <div class="hm-cell"></div><div class="hm-cell lv1"></div><div class="hm-cell lv2"></div>
+        <div class="hm-cell lv3"></div><div class="hm-cell lv4"></div><div class="hm-cell lv5"></div>
+        More
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Bottom Charts ── -->
+  <div class="bottom-charts">
+    <div class="chart-panel">
+      <h2>Weekly Effort vs. Outcome Trend <span style="font-size:.75rem;font-weight:400;color:#64748b;">Filters ▾</span></h2>
+      <canvas id="weeklyTrendChart" height="220"></canvas>
+    </div>
+    <div class="chart-panel">
+      <h2>Topic Mastery Progression <span style="font-size:.75rem;font-weight:400;color:#64748b;">Filters ▾</span></h2>
+      <canvas id="masteryChart" height="220"></canvas>
+    </div>
+    <div class="chart-panel">
+      <h2>Multi-Subject Performance <span style="font-size:.75rem;font-weight:400;color:#64748b;">Filters ▾</span></h2>
+      <canvas id="multiRadarChart" height="220"></canvas>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// ── Global Chart Defaults (light theme) ──────────────────────────────────
+Chart.defaults.color = '#64748b';
+Chart.defaults.borderColor = 'rgba(0,0,0,.06)';
+Chart.defaults.font.family = "'Inter', sans-serif";
+
+function showNoData(canvasId, msg) {
+  const c = document.getElementById(canvasId);
+  if (!c) return;
+  c.style.display = 'none';
+  const p = document.createElement('p');
+  p.style.cssText = 'color:#94a3b8;font-size:.85rem;text-align:center;padding:2rem 1rem;';
+  p.textContent = msg || 'No data available.';
+  c.parentElement.appendChild(p);
+}
+
+// ── 1. Study Consistency Heatmap ─────────────────────────────────────────
+fetch('/analytics/api/heatmap')
+  .then(function(r){ return r.json(); })
+  .then(function(data) {
+    var container = document.getElementById('heatmapContainer');
+    if (!data || !data.length) {
+      container.innerHTML = '<p style="color:#94a3b8;font-size:.85rem;text-align:center;padding:1rem;">No study data found.</p>';
+      return;
+    }
+    var allTs = data.map(function(d){ return new Date(d.Date).getTime(); });
+    var maxDate = new Date(Math.max.apply(null, allTs));
+    var startD  = new Date(maxDate);
+    startD.setDate(startD.getDate() - 29);
+
+    var subjects = [];
+    data.forEach(function(d){ if (subjects.indexOf(d.Subject_Name) === -1) subjects.push(d.Subject_Name); });
+
+    container.innerHTML = '';
+    subjects.forEach(function(subj) {
+      var row = document.createElement('div');
+      row.className = 'heatmap-subject-row';
+      var lbl = document.createElement('div');
+      lbl.className = 'heatmap-label';
+      lbl.textContent = subj.length > 16 ? subj.substring(0,14) + '...' : subj;
+      row.appendChild(lbl);
+      var cells = document.createElement('div');
+      cells.className = 'heatmap-cells';
+      for (var i = 0; i < 30; i++) {
+        var d = new Date(startD.getTime());
+        d.setDate(d.getDate() + i);
+        var ds = d.toISOString().split('T')[0];
+        var entry = null;
+        for (var j = 0; j < data.length; j++) {
+          if (data[j].Subject_Name === subj && data[j].Date === ds) { entry = data[j]; break; }
+        }
+        var cell = document.createElement('div');
+        cell.className = 'hm-cell';
+        if (entry) {
+          var h = parseFloat(entry.Hours_Studied);
+          if (h <= 1) cell.classList.add('lv1');
+          else if (h <= 3) cell.classList.add('lv2');
+          else if (h <= 5) cell.classList.add('lv3');
+          else if (h <= 8) cell.classList.add('lv4');
+          else cell.classList.add('lv5');
+          cell.title = subj + ': ' + h + 'h on ' + ds;
+        } else {
+          cell.title = 'No study on ' + ds;
+        }
+        cells.appendChild(cell);
+      }
+      row.appendChild(cells);
+      container.appendChild(row);
+    });
+  })
+  .catch(function() {
+    document.getElementById('heatmapContainer').innerHTML = '<p style="color:#ef4444;font-size:.85rem;text-align:center;">Failed to load heatmap.</p>';
+  });
+
+// ── 2. Weekly Effort vs. Outcome Trend ───────────────────────────────────
+fetch('/analytics/api/weekly-trend')
+  .then(function(r){ return r.json(); })
+  .then(function(data) {
+    if (!data || !data.length) { showNoData('weeklyTrendChart', 'No weekly effort data yet. Start logging!'); return; }
+    var weekMap = {};
+    data.forEach(function(d) {
+      if (!weekMap[d.Week]) weekMap[d.Week] = { hours: 0, marksSum: 0, n: 0 };
+      weekMap[d.Week].hours    += parseFloat(d.Hours || 0);
+      weekMap[d.Week].marksSum += parseFloat(d.Marks || 0);
+      weekMap[d.Week].n++;
+    });
+    var labels      = Object.keys(weekMap).sort().slice(-8);
+    var effortData  = labels.map(function(w){ return parseFloat(weekMap[w].hours.toFixed(2)); });
+    var outcomeData = labels.map(function(w){ return weekMap[w].n ? parseFloat((weekMap[w].marksSum / weekMap[w].n).toFixed(2)) : 0; });
+    new Chart(document.getElementById('weeklyTrendChart'), {
+      type: 'line',
+      data: {
+        labels: labels,
+        datasets: [
+          { label: 'Effort (hrs/week)', data: effortData,  borderColor:'#7c3aed', backgroundColor:'rgba(124,58,237,.12)', tension:.4, fill:true, pointRadius:5 },
+          { label: 'Avg Marks (%)',     data: outcomeData, borderColor:'#00b4d8', backgroundColor:'rgba(0,180,216,.10)',   tension:.4, fill:true, pointRadius:5 }
+        ]
+      },
+      options: { responsive:true, interaction:{ mode:'index', intersect:false }, plugins:{ legend:{ position:'top' } }, scales:{ y:{ min:0 } } }
+    });
+  })
+  .catch(function(){ showNoData('weeklyTrendChart', 'Could not load trend data.'); });
+
+// ── 3. Topic Mastery Progression ─────────────────────────────────────────
+fetch('/analytics/api/weekly-trend')
+  .then(function(r){ return r.json(); })
+  .then(function(data) {
+    if (!data || !data.length) { showNoData('masteryChart', 'No mastery data yet.'); return; }
+    var subjectSet = [];
+    data.forEach(function(d){ if (subjectSet.indexOf(d.Subject_Name) === -1) subjectSet.push(d.Subject_Name); });
+    var subjects = subjectSet.slice(0, 4);
+    var weekSet = [];
+    data.forEach(function(d){ if (weekSet.indexOf(d.Week) === -1) weekSet.push(d.Week); });
+    var labels = weekSet.sort().slice(-8);
+    var colors = ['#00b4d8','#7c3aed','#10b981','#f59e0b'];
+    var datasets = subjects.map(function(subj, i) {
+      return {
+        label: subj.length > 20 ? subj.substring(0,18) + '...' : subj,
+        data: labels.map(function(w) {
+          var e = null;
+          for (var j = 0; j < data.length; j++) { if (data[j].Week === w && data[j].Subject_Name === subj) { e = data[j]; break; } }
+          return e && e.Marks != null ? parseFloat(e.Marks) : null;
+        }),
+        borderColor: colors[i], backgroundColor: 'transparent', tension:.4, spanGaps:true, pointRadius:4
+      };
+    });
+    new Chart(document.getElementById('masteryChart'), {
+      type: 'line',
+      data: { labels: labels, datasets: datasets },
+      options: { responsive:true, plugins:{ legend:{ position:'top', labels:{ boxWidth:10, font:{ size:10 } } } }, scales:{ y:{ min:0, max:100 } } }
+    });
+  })
+  .catch(function(){ showNoData('masteryChart', 'Could not load mastery data.'); });
+
+// ── 4. Multi-Subject Performance Radar ───────────────────────────────────
+fetch('/analytics/api/subject-radar')
+  .then(function(r){ return r.json(); })
+  .then(function(data) {
+    if (!data || !data.length) { showNoData('multiRadarChart', 'No subject data available.'); return; }
+    var labels   = data.map(function(d){ return d.Subject_Name.length > 15 ? d.Subject_Name.substring(0,13)+'...' : d.Subject_Name; });
+    var avgMarks = data.map(function(d){ return parseFloat(d.Avg_Marks); });
+    var classEst = avgMarks.map(function(m){ return parseFloat((m * 0.92).toFixed(1)); });
+    new Chart(document.getElementById('multiRadarChart'), {
+      type: 'radar',
+      data: {
+        labels: labels,
+        datasets: [
+          { label: 'Your Avg',         data: avgMarks, borderColor:'#00b4d8', backgroundColor:'rgba(0,180,216,.18)', pointBackgroundColor:'#00b4d8', pointRadius:4 },
+          { label: 'Class Avg (est.)', data: classEst, borderColor:'#94a3b8', backgroundColor:'rgba(148,163,184,.1)', pointRadius:3 }
+        ]
+      },
+      options: {
+        responsive:true,
+        scales:{ r:{ min:0, max:100, ticks:{ backdropColor:'transparent', font:{ size:9 }, stepSize:20 }, pointLabels:{ font:{ size:10 }, color:'#1e293b' } } },
+        plugins:{ legend:{ position:'top', labels:{ boxWidth:10, font:{ size:10 } } } }
+      }
+    });
+  })
+  .catch(function(){ showNoData('multiRadarChart', 'Could not load radar data.'); });
+</script>
+{% endblock %}

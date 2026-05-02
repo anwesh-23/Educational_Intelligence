@@ -1,0 +1,314 @@
+{% extends 'base.html' %}
+{% block title %}Daily Effort Logging{% endblock %}
+{% block body_class %}{% endblock %}
+
+{% block extra_css %}
+<style>
+  body {
+    background: radial-gradient(ellipse at top, #0f1f3d 0%, #050d1f 60%, #100520 100%);
+    min-height: 100vh;
+  }
+  .effort-bg {
+    position: fixed; inset: 0;
+    background-image:
+      radial-gradient(circle at 20% 50%, rgba(0,229,255,.04) 0%, transparent 50%),
+      radial-gradient(circle at 80% 20%, rgba(124,58,237,.06) 0%, transparent 50%);
+    pointer-events: none;
+    z-index: 0;
+  }
+  .effort-page {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: calc(100vh - 64px);
+    padding: 2rem;
+  }
+  .effort-form-card {
+    background: rgba(10,22,40,.85);
+    border: 1px solid rgba(0,229,255,.2);
+    border-radius: 24px;
+    padding: 2.5rem;
+    width: 100%;
+    max-width: 640px;
+    backdrop-filter: blur(24px);
+    box-shadow: 0 0 60px rgba(0,229,255,.08), 0 20px 60px rgba(0,0,0,.5);
+  }
+  .effort-form-card h1 {
+    text-align: center;
+    font-size: 1.6rem;
+    font-weight: 800;
+    margin-bottom: 2rem;
+    background: linear-gradient(135deg, #fff, #00e5ff);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .hours-display {
+    text-align: right;
+    font-weight: 700;
+    color: var(--cyan);
+    font-size: 1rem;
+    margin-bottom: .5rem;
+  }
+
+  /* Calendar popup */
+  .calendar-wrapper {
+    position: relative;
+  }
+  .date-input-btn {
+    width: 100%;
+    padding: .75rem 1rem;
+    background: rgba(255,255,255,.06);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-sm);
+    color: var(--text-primary);
+    font-size: .95rem;
+    font-family: 'Inter', sans-serif;
+    cursor: pointer;
+    text-align: left;
+    transition: border-color .2s;
+  }
+  .date-input-btn:hover { border-color: var(--cyan); }
+
+  .calendar-popup {
+    display: none;
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    background: var(--navy-800);
+    border: 1px solid rgba(0,229,255,.25);
+    border-radius: 16px;
+    padding: 1rem;
+    z-index: 100;
+    box-shadow: 0 16px 48px rgba(0,0,0,.5);
+    min-width: 300px;
+  }
+  .calendar-popup.open { display: block; }
+  .cal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: .75rem;
+    font-weight: 700;
+    font-size: .9rem;
+  }
+  .cal-nav { background: none; border: none; color: var(--cyan); cursor: pointer; font-size: 1.1rem; padding: .3rem .5rem; }
+  .cal-days-header {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 2px;
+    margin-bottom: .3rem;
+  }
+  .cal-day-label { text-align: center; font-size: .7rem; color: var(--text-muted); padding: .2rem 0; }
+  .cal-days {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 2px;
+  }
+  .cal-day {
+    text-align: center;
+    padding: .4rem .2rem;
+    border-radius: 6px;
+    font-size: .82rem;
+    cursor: pointer;
+    color: var(--text-secondary);
+    transition: all .15s;
+  }
+  .cal-day:hover { background: rgba(0,229,255,.15); color: #fff; }
+  .cal-day.today { border: 1px solid var(--cyan); color: var(--cyan); font-weight: 700; }
+  .cal-day.selected { background: var(--cyan); color: #000; font-weight: 700; }
+  .cal-day.other-month { color: var(--text-muted); opacity: .4; }
+  .cal-day.empty { cursor: default; }
+
+  /* Log effort submit button */
+  .btn-log {
+    width: 100%;
+    padding: 1rem;
+    background: linear-gradient(135deg, var(--cyan), var(--purple));
+    color: #fff;
+    border: none;
+    border-radius: 50px;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    margin-top: 1.5rem;
+    font-family: 'Inter', sans-serif;
+    box-shadow: 0 0 20px rgba(0,229,255,.3);
+    transition: transform .2s, box-shadow .2s;
+  }
+  .btn-log:hover { transform: translateY(-2px); box-shadow: 0 0 32px rgba(0,229,255,.5); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="effort-bg"></div>
+<div class="effort-page">
+  <div class="effort-form-card animate-fade-up">
+    <h1>Daily Effort Logging Form</h1>
+
+    <form method="POST" id="effortForm">
+      <!-- Subject -->
+      <div class="form-group" style="margin-bottom:1.5rem;">
+        <label for="subject_id">Subject</label>
+        <select name="subject_id" id="subject_id" class="form-control" required>
+          <option value="">— Select Subject —</option>
+          {% for s in subjects %}
+          <option value="{{ s.Subject_ID }}">{{ s.Subject_Name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <!-- Hours Studied -->
+      <div class="form-group" style="margin-bottom:1.5rem;">
+        <label for="hours_range">Hours Studied</label>
+        <div class="hours-display"><span id="hoursDisplay">0</span> Hours</div>
+        <input type="range" id="hours_range" min="0" max="12" step="0.5" value="0"
+               style="margin-bottom:.5rem;">
+        <input type="hidden" name="hours_studied" id="hours_studied" value="0">
+        <div style="display:flex;justify-content:space-between;font-size:.75rem;color:var(--text-muted);">
+          <span>0</span><span>3</span><span>6</span><span>9</span><span>12+</span>
+        </div>
+      </div>
+
+      <!-- Date (calendar) -->
+      <div class="form-group" style="margin-bottom:1.5rem;">
+        <label>Date</label>
+        <div class="calendar-wrapper">
+          <button type="button" class="date-input-btn" id="dateToggle" onclick="toggleCalendar()">
+            📅 <span id="dateDisplay">{{ today }}</span>
+          </button>
+          <input type="hidden" name="date" id="selectedDate" value="{{ today }}">
+          <div class="calendar-popup" id="calendarPopup">
+            <div class="cal-header">
+              <button type="button" class="cal-nav" onclick="changeMonth(-1)">‹</button>
+              <span id="calMonthYear"></span>
+              <button type="button" class="cal-nav" onclick="changeMonth(1)">›</button>
+            </div>
+            <div class="cal-days-header">
+              <div class="cal-day-label">Su</div><div class="cal-day-label">Mo</div>
+              <div class="cal-day-label">Tu</div><div class="cal-day-label">We</div>
+              <div class="cal-day-label">Th</div><div class="cal-day-label">Fr</div>
+              <div class="cal-day-label">Sa</div>
+            </div>
+            <div class="cal-days" id="calDays"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Difficulty Selector -->
+      <div class="form-group" style="margin-bottom:1.5rem;">
+        <label>Difficulty Selector</label>
+        <input type="hidden" name="difficulty_level" id="difficulty_level" value="">
+        <div class="difficulty-grid">
+          <button type="button" class="diff-btn" data-val="Easy"        onclick="selectDifficulty(this)">
+            <span class="emoji">😊</span>Easy
+          </button>
+          <button type="button" class="diff-btn" data-val="Moderate"    onclick="selectDifficulty(this)">
+            <span class="emoji">🙂</span>Moderate
+          </button>
+          <button type="button" class="diff-btn" data-val="Challenging" onclick="selectDifficulty(this)">
+            <span class="emoji">😐</span>Challenging
+          </button>
+          <button type="button" class="diff-btn" data-val="Hard"        onclick="selectDifficulty(this)">
+            <span class="emoji">😰</span>Hard
+          </button>
+          <button type="button" class="diff-btn" data-val="Extreme"     onclick="selectDifficulty(this)">
+            <span class="emoji">🤯</span>Extreme
+          </button>
+        </div>
+      </div>
+
+      <button type="submit" class="btn-log" id="logBtn">Log Effort</button>
+    </form>
+  </div>
+</div>
+
+<script>
+  // ── Hours Range Slider ──
+  const rangeInput = document.getElementById('hours_range');
+  const hoursDisplay = document.getElementById('hoursDisplay');
+  const hoursHidden  = document.getElementById('hours_studied');
+
+  function updateSlider(val) {
+    hoursDisplay.textContent = val;
+    hoursHidden.value = val;
+    const pct = (val / 12) * 100;
+    rangeInput.style.background = `linear-gradient(to right, var(--cyan) ${pct}%, rgba(255,255,255,.12) ${pct}%)`;
+  }
+  rangeInput.addEventListener('input', () => updateSlider(rangeInput.value));
+  updateSlider(rangeInput.value);
+
+  // ── Difficulty Selector ──
+  function selectDifficulty(btn) {
+    document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('selected'));
+    btn.classList.add('selected');
+    document.getElementById('difficulty_level').value = btn.dataset.val;
+  }
+
+  // ── Calendar ──
+  let calDate = new Date();
+  let selectedDate = new Date();
+
+  function toggleCalendar() {
+    document.getElementById('calendarPopup').classList.toggle('open');
+    renderCalendar();
+  }
+  document.addEventListener('click', function(e) {
+    const popup = document.getElementById('calendarPopup');
+    const toggle = document.getElementById('dateToggle');
+    if (!popup.contains(e.target) && e.target !== toggle) popup.classList.remove('open');
+  });
+
+  function changeMonth(dir) {
+    calDate.setMonth(calDate.getMonth() + dir);
+    renderCalendar();
+  }
+
+  function renderCalendar() {
+    const months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+    document.getElementById('calMonthYear').textContent = `${months[calDate.getMonth()]} ${calDate.getFullYear()}`;
+    const grid = document.getElementById('calDays');
+    grid.innerHTML = '';
+    const firstDay = new Date(calDate.getFullYear(), calDate.getMonth(), 1).getDay();
+    const daysInMonth = new Date(calDate.getFullYear(), calDate.getMonth() + 1, 0).getDate();
+    const today = new Date();
+    for (let i = 0; i < firstDay; i++) {
+      const el = document.createElement('div'); el.className = 'cal-day empty'; grid.appendChild(el);
+    }
+    for (let d = 1; d <= daysInMonth; d++) {
+      const el = document.createElement('div');
+      el.className = 'cal-day';
+      el.textContent = d;
+      const thisDate = new Date(calDate.getFullYear(), calDate.getMonth(), d);
+      if (thisDate.toDateString() === today.toDateString()) el.classList.add('today');
+      if (thisDate.toDateString() === selectedDate.toDateString()) el.classList.add('selected');
+      el.onclick = () => pickDate(calDate.getFullYear(), calDate.getMonth(), d);
+      grid.appendChild(el);
+    }
+  }
+
+  function pickDate(y, m, d) {
+    selectedDate = new Date(y, m, d);
+    const iso = `${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    document.getElementById('selectedDate').value = iso;
+    document.getElementById('dateDisplay').textContent = iso;
+    document.getElementById('calendarPopup').classList.remove('open');
+  }
+
+  // ── Form Validation ──
+  document.getElementById('effortForm').addEventListener('submit', function(e) {
+    if (!document.getElementById('difficulty_level').value) {
+      e.preventDefault();
+      alert('Please select a difficulty level.');
+      return;
+    }
+    document.getElementById('logBtn').textContent = 'Logging…';
+    document.getElementById('logBtn').disabled = true;
+  });
+
+  renderCalendar();
+</script>
+{% endblock %}

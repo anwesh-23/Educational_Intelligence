@@ -1,0 +1,332 @@
+{% extends 'base.html' %}
+{% block title %}Analyze Your Effort. Maximize Your Outcome{% endblock %}
+
+{% block extra_css %}
+<style>
+  body { background: var(--gradient-hero); overflow-x: hidden; }
+
+  /* ── HERO ── */
+  .hero {
+    min-height: calc(100vh - 64px);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    position: relative;
+    padding: 4rem 2rem 2rem;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    width: 600px; height: 600px;
+    background: radial-gradient(circle, rgba(124,58,237,.25) 0%, transparent 70%);
+    top: -100px; right: -100px;
+    pointer-events: none;
+  }
+  .hero::after {
+    content: '';
+    position: absolute;
+    width: 400px; height: 400px;
+    background: radial-gradient(circle, rgba(0,229,255,.15) 0%, transparent 70%);
+    bottom: 0; left: 200px;
+    pointer-events: none;
+  }
+
+  .hero-inner {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4rem;
+    align-items: center;
+    max-width: 1280px;
+    margin: 0 auto;
+    width: 100%;
+    position: relative;
+    z-index: 1;
+  }
+
+  .hero-text h1 {
+    font-size: clamp(2.2rem, 4vw, 3.5rem);
+    font-weight: 900;
+    line-height: 1.1;
+    margin-bottom: 1.25rem;
+  }
+  .hero-text h1 span { color: var(--cyan); }
+  .hero-text p {
+    font-size: 1.05rem;
+    color: var(--text-secondary);
+    max-width: 480px;
+    margin-bottom: 2rem;
+    line-height: 1.7;
+  }
+  .hero-buttons { display: flex; gap: 1rem; flex-wrap: wrap; }
+
+  /* ── HERO VISUAL (flow diagram) ── */
+  .hero-visual {
+    display: flex;
+    justify-content: center;
+    animation: float 5s ease-in-out infinite;
+  }
+  .flow-card {
+    background: rgba(255,255,255,.06);
+    border: 1px solid rgba(255,255,255,.15);
+    border-radius: 20px;
+    padding: 2rem;
+    backdrop-filter: blur(20px);
+    width: 320px;
+  }
+  .flow-node {
+    background: rgba(255,255,255,.08);
+    border: 1px solid rgba(255,255,255,.2);
+    border-radius: 12px;
+    padding: .75rem 1.25rem;
+    margin-bottom: 1rem;
+    font-size: .9rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+  }
+  .flow-node .dot-active { width: 8px; height: 8px; border-radius: 50%; background: var(--cyan); animation: pulse-glow 1.5s infinite; }
+  .flow-result {
+    background: linear-gradient(135deg, rgba(0,229,255,.15), rgba(124,58,237,.15));
+    border: 1px solid rgba(0,229,255,.4);
+    border-radius: 12px;
+    padding: 1rem 1.25rem;
+    text-align: center;
+    font-weight: 700;
+    color: var(--cyan);
+    font-size: 1rem;
+    animation: pulse-glow 2s infinite;
+  }
+
+  /* ── ANALYTICS PREVIEW ── */
+  .analytics-preview {
+    background: rgba(255,255,255,.04);
+    border: 1px solid var(--glass-border);
+    border-radius: 20px;
+    padding: 2rem;
+    margin: 0 auto;
+    max-width: 1280px;
+    width: calc(100% - 4rem);
+    margin-bottom: 4rem;
+  }
+  .analytics-preview h2 { font-size: 1.3rem; font-weight: 700; margin-bottom: 1.5rem; }
+  .preview-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 300px;
+    gap: 1.25rem;
+  }
+  .preview-chart-box {
+    background: rgba(255,255,255,.04);
+    border: 1px solid var(--glass-border);
+    border-radius: 12px;
+    padding: 1.25rem;
+    min-height: 200px;
+    display: flex;
+    flex-direction: column;
+  }
+  .preview-chart-box h3 { font-size: .85rem; font-weight: 700; margin-bottom: .25rem; color: var(--text-primary); }
+  .preview-chart-box p  { font-size: .75rem; color: var(--text-muted); margin-bottom: 1rem; }
+  .preview-stats-box {
+    background: rgba(255,255,255,.04);
+    border: 1px solid var(--glass-border);
+    border-radius: 12px;
+    padding: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+  .stat-highlight {
+    background: rgba(255,255,255,.04);
+    border-radius: 10px;
+    padding: 1rem;
+  }
+  .stat-highlight .sh-label { font-size: .75rem; color: var(--text-secondary); }
+  .stat-highlight .sh-value { font-size: 1.4rem; font-weight: 800; }
+  .stat-highlight .sh-sub   { font-size: .8rem; color: var(--text-muted); margin-top: .15rem; }
+
+  /* ── FEATURES SECTION ── */
+  .features {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 0 2rem 4rem;
+  }
+  .features h2 { font-size: 1.5rem; font-weight: 800; text-align: center; margin-bottom: 2rem; }
+  .features-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 1.25rem;
+  }
+  .feature-card {
+    background: var(--gradient-card);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-md);
+    padding: 1.5rem;
+    transition: transform .2s, box-shadow .2s;
+  }
+  .feature-card:hover { transform: translateY(-6px); box-shadow: var(--shadow-card); }
+  .feature-card .fc-icon { font-size: 2rem; margin-bottom: 1rem; }
+  .feature-card h3 { font-size: 1rem; font-weight: 700; margin-bottom: .5rem; }
+  .feature-card p  { font-size: .85rem; color: var(--text-secondary); }
+
+  @media (max-width: 900px) {
+    .hero-inner { grid-template-columns: 1fr; }
+    .hero-visual { display: none; }
+    .preview-grid { grid-template-columns: 1fr; }
+  }
+</style>
+{% endblock %}
+
+{% block navbar %}
+<nav class="navbar">
+  <div class="navbar-brand">
+    <div class="logo-icon">🎓</div>
+    <span>Education Intelligence</span>
+  </div>
+  <ul class="navbar-nav">
+    <li><a href="#">Features</a></li>
+    <li><a href="#">Pricing</a></li>
+    <li><a href="#">About</a></li>
+  </ul>
+  <a href="{{ url_for('auth.login') }}" class="btn btn-primary">Sign In</a>
+</nav>
+{% endblock %}
+
+{% block content %}
+<!-- ── HERO ── -->
+<section class="hero">
+  <div class="hero-inner">
+    <div class="hero-text animate-fade-up">
+      <h1>Analyze Your <span>Effort.</span><br>Maximize Your <span>Outcome.</span></h1>
+      <p>Our AI-powered Effort–Outcome Gap Analyzer connects your study habits to performance data, revealing your path to success.</p>
+      <div class="hero-buttons">
+        <a href="{{ url_for('auth.login') }}" class="btn btn-primary" id="getStartedBtn">Get Started</a>
+        <a href="{{ url_for('auth.login') }}" class="btn btn-secondary" id="viewDashboardBtn">View Dashboard</a>
+      </div>
+    </div>
+    <div class="hero-visual">
+      <div class="flow-card">
+        <div class="flow-node"><span class="dot-active"></span>Time Spent</div>
+        <div class="flow-node"><span class="dot-active"></span>Focus Level</div>
+        <div class="flow-node"><span class="dot-active"></span>Resources Used</div>
+        <div style="text-align:center;font-size:1.5rem;margin:.5rem 0;color:var(--cyan);">↓</div>
+        <div class="flow-result">🎯 Optimized Results</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── ANALYTICS PREVIEW ── -->
+<div class="analytics-preview animate-fade-up">
+  <h2>📊 Detailed AI Insights & Gap Analysis</h2>
+  <div class="preview-grid">
+    <div class="preview-chart-box">
+      <h3>Correlation Matrix: Study Hours vs. Exam Scores</h3>
+      <p>Live data from your enrolled subjects</p>
+      <canvas id="landingScatterChart" style="flex:1;"></canvas>
+    </div>
+    <div class="preview-chart-box">
+      <h3>Predictive Performance</h3>
+      <p>Current Grade Trend | Projected Grade: A</p>
+      <canvas id="landingLineChart" style="flex:1;"></canvas>
+    </div>
+    <div class="preview-stats-box">
+      <div class="stat-highlight">
+        <div class="sh-label">Focus Area: Math</div>
+        <div class="sh-label" style="margin-top:.5rem;">Improvements:</div>
+        <div style="display:flex;gap:1rem;margin-top:.5rem;">
+          <div>
+            <div class="sh-value" style="color:var(--green);">+15%</div>
+            <div class="sh-sub">in Calculus</div>
+          </div>
+          <div>
+            <div class="sh-value" style="color:var(--cyan);">+10%</div>
+            <div class="sh-sub">in Algebra</div>
+          </div>
+        </div>
+      </div>
+      <div class="stat-highlight">
+        <div class="sh-label">Gap Analysis</div>
+        <div class="sh-label" style="margin-top:.3rem;">Current vs. Optimal Study Time:</div>
+        <div class="sh-value" style="color:var(--red);margin-top:.4rem;">-25% Gap</div>
+        <div class="sh-sub">Needs 2.5 more hrs/week</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── FEATURES ── -->
+<section class="features">
+  <h2>Everything You Need to <span class="gradient-text">Excel</span></h2>
+  <div class="features-grid stagger">
+    <div class="feature-card animate-fade-up">
+      <div class="fc-icon">📈</div>
+      <h3>Effort Tracking</h3>
+      <p>Log daily study hours per subject with difficulty ratings and get smart insights.</p>
+    </div>
+    <div class="feature-card animate-fade-up">
+      <div class="fc-icon">🎯</div>
+      <h3>Gap Analysis</h3>
+      <p>Identify the exact gap between your effort and outcomes across all subjects.</p>
+    </div>
+    <div class="feature-card animate-fade-up">
+      <div class="fc-icon">👩‍🏫</div>
+      <h3>Teacher Insights</h3>
+      <p>Teachers monitor class-wide effort-outcome patterns with traffic-light alerts.</p>
+    </div>
+    <div class="feature-card animate-fade-up">
+      <div class="fc-icon">🧠</div>
+      <h3>Smart Reports</h3>
+      <p>Auto-generated analytics reports with efficiency scores and performance trends.</p>
+    </div>
+  </div>
+</section>
+
+<script>
+  // Landing page demo charts (static demo data)
+  const scatterCtx = document.getElementById('landingScatterChart');
+  if (scatterCtx) {
+    new Chart(scatterCtx, {
+      type: 'scatter',
+      data: {
+        datasets: [{
+          label: 'Students',
+          data: [{x:2,y:55},{x:3,y:65},{x:4,y:70},{x:5,y:72},{x:6,y:78},{x:7,y:82},{x:8,y:88},{x:9,y:91},{x:10,y:93},{x:11,y:85}],
+          backgroundColor: 'rgba(0,229,255,0.7)',
+          pointRadius: 6,
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { title: { display: true, text: 'Study Hours', color: '#94a3b8' }, ticks: { color: '#94a3b8' }, grid: { color: 'rgba(255,255,255,.06)' } },
+          y: { title: { display: true, text: 'Exam Score', color: '#94a3b8' }, ticks: { color: '#94a3b8' }, grid: { color: 'rgba(255,255,255,.06)' } }
+        }
+      }
+    });
+  }
+  const lineCtx = document.getElementById('landingLineChart');
+  if (lineCtx) {
+    new Chart(lineCtx, {
+      type: 'line',
+      data: {
+        labels: ['Jan','Feb','Mar','Apr','May','Jun','Jul'],
+        datasets: [
+          { label: 'Effort', data: [30,40,45,55,60,70,78], borderColor: '#7c3aed', tension: .4, fill: true, backgroundColor: 'rgba(124,58,237,.1)', pointRadius: 3 },
+          { label: 'Outcome', data: [25,35,42,50,65,72,80], borderColor: '#00e5ff', tension: .4, fill: true, backgroundColor: 'rgba(0,229,255,.08)', pointRadius: 3 }
+        ]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { labels: { color: '#94a3b8', font: { size: 11 } } } },
+        scales: {
+          x: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(255,255,255,.06)' } },
+          y: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(255,255,255,.06)' } }
+        }
+      }
+    });
+  }
+</script>
+{% endblock %}

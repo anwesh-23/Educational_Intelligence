@@ -1,0 +1,139 @@
+{% extends 'base.html' %}
+{% block title %}My Performance{% endblock %}
+
+{% block content %}
+<div style="padding:2rem;">
+  <div style="margin-bottom:2rem;">
+    <h1 style="font-size:1.8rem;font-weight:800;">📊 My Performance</h1>
+    <p style="color:var(--text-secondary);">Subject-wise marks and exam history.</p>
+  </div>
+
+  <!-- Subject Average Cards -->
+  <div class="stats-grid stagger" style="margin-bottom:2rem;">
+    {% for sub in subject_avgs %}
+    <div class="stat-card animate-fade-up">
+      <div style="font-size:.85rem;font-weight:700;color:var(--cyan);margin-bottom:.5rem;">{{ sub.Subject_Name }}</div>
+      <div class="value" style="font-size:1.8rem;color:{% if sub.Avg_Marks >= 75 %}var(--green){% elif sub.Avg_Marks >= 50 %}var(--yellow){% else %}var(--red){% endif %};">
+        {{ sub.Avg_Marks }}
+      </div>
+      <div class="label">Avg. Marks ({{ sub.Exam_Count }} exams)</div>
+      <div style="display:flex;gap:.5rem;margin-top:.5rem;font-size:.8rem;">
+        <span style="color:var(--green);">▲ {{ sub.Max_Marks }}</span>
+        <span style="color:var(--red);">▼ {{ sub.Min_Marks }}</span>
+      </div>
+    </div>
+    {% else %}
+    <p style="color:var(--text-muted);">No performance records found.</p>
+    {% endfor %}
+  </div>
+
+  <!-- Chart Row -->
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;margin-bottom:2rem;">
+    <div class="card">
+      <h2 style="font-size:.95rem;font-weight:700;margin-bottom:1rem;color:var(--cyan);">Marks by Subject</h2>
+      <canvas id="perfBarChart" height="220"></canvas>
+    </div>
+    <div class="card">
+      <h2 style="font-size:.95rem;font-weight:700;margin-bottom:1rem;color:var(--purple-light);">Subject Radar</h2>
+      <canvas id="perfRadarChart" height="220"></canvas>
+    </div>
+  </div>
+
+  <!-- Full Performance Table -->
+  <div class="card">
+    <h2 style="font-size:1rem;font-weight:700;margin-bottom:1rem;">📋 Full Exam History</h2>
+    <div class="table-container">
+      <table>
+        <thead>
+          <tr><th>#</th><th>Subject</th><th>Exam Type</th><th>Date</th><th>Marks</th><th>Grade</th></tr>
+        </thead>
+        <tbody>
+          {% for p in perf_data %}
+          <tr>
+            <td style="color:var(--text-muted);">{{ loop.index }}</td>
+            <td><strong>{{ p.Subject_Name }}</strong></td>
+            <td><span class="badge badge-blue">{{ p.Exam_Type }}</span></td>
+            <td>{{ p.Exam_Date }}</td>
+            <td style="font-weight:700;font-size:1rem;
+              color:{% if p.Marks >= 75 %}var(--green){% elif p.Marks >= 50 %}var(--yellow){% else %}var(--red){% endif %};">
+              {{ p.Marks }}
+            </td>
+            <td>
+              {% if p.Marks >= 90 %}<span class="badge badge-green">A+</span>
+              {% elif p.Marks >= 80 %}<span class="badge badge-green">A</span>
+              {% elif p.Marks >= 70 %}<span class="badge badge-blue">B</span>
+              {% elif p.Marks >= 60 %}<span class="badge badge-yellow">C</span>
+              {% elif p.Marks >= 50 %}<span class="badge badge-yellow">D</span>
+              {% else %}<span class="badge badge-red">F</span>{% endif %}
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:2rem;">No records found.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  var subjectLabels = {{ subject_avgs | map(attribute='Subject_Name') | list | tojson }};
+  var avgMarks      = [{% for s in subject_avgs %}{{ s.Avg_Marks | float }}{% if not loop.last %},{% endif %}{% endfor %}];
+  var maxMarks      = [{% for s in subject_avgs %}{{ s.Max_Marks | float }}{% if not loop.last %},{% endif %}{% endfor %}];
+  var minMarks      = [{% for s in subject_avgs %}{{ s.Min_Marks | float }}{% if not loop.last %},{% endif %}{% endfor %}];
+
+  if (subjectLabels.length) {
+    // Bar chart
+    new Chart(document.getElementById('perfBarChart'), {
+      type: 'bar',
+      data: {
+        labels: subjectLabels,
+        datasets: [{
+          label: 'Avg Marks',
+          data: avgMarks,
+          backgroundColor: avgMarks.map(m => m >= 75 ? 'rgba(16,185,129,.7)' : m >= 50 ? 'rgba(245,158,11,.7)' : 'rgba(239,68,68,.7)'),
+          borderRadius: 6,
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { color: 'rgba(255,255,255,.05)' } },
+          y: { min: 0, max: 100, ticks: { color: '#94a3b8' }, grid: { color: 'rgba(255,255,255,.05)' } }
+        }
+      }
+    });
+
+    // Radar chart
+    new Chart(document.getElementById('perfRadarChart'), {
+      type: 'radar',
+      data: {
+        labels: subjectLabels,
+        datasets: [{
+          label: 'Avg Marks',
+          data: avgMarks,
+          borderColor: '#00e5ff',
+          backgroundColor: 'rgba(0,229,255,.1)',
+          pointBackgroundColor: '#00e5ff',
+          pointRadius: 5,
+        }]
+      },
+      options: {
+        responsive: true,
+        scales: {
+          r: {
+            min: 0, max: 100,
+            ticks: { color: '#94a3b8', backdropColor: 'transparent', font: { size: 9 } },
+            grid: { color: 'rgba(255,255,255,.1)' },
+            pointLabels: { color: '#94a3b8', font: { size: 10 } }
+          }
+        },
+        plugins: { legend: { labels: { color: '#94a3b8' } } }
+      }
+    });
+  }
+</script>
+{% endblock %}

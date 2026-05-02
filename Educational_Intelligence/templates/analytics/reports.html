@@ -1,0 +1,160 @@
+{% extends 'base.html' %}
+{% block title %}Analytics Reports{% endblock %}
+
+{% block content %}
+<div style="padding:2rem;">
+  <h1 style="font-size:1.8rem;font-weight:800;margin-bottom:.25rem;">📄 Analytics Reports</h1>
+  <p style="color:var(--text-secondary);margin-bottom:2rem;">Effort–Outcome Gap analysis generated from live MySQL data.</p>
+
+  <!-- Top Performers -->
+  <div class="card" style="margin-bottom:2rem;">
+    <h2 style="font-size:1rem;font-weight:700;margin-bottom:1rem;color:var(--cyan);">🏆 Top Performers by Efficiency</h2>
+    <div class="stats-grid stagger">
+      {% for tp in top_performers %}
+      <div class="stat-card animate-fade-up">
+        <div class="icon">🥇</div>
+        <div style="font-weight:700;color:var(--text-primary);">{{ tp.Name }}</div>
+        <div class="value" style="font-size:1.5rem;color:var(--cyan);">{{ tp.Efficiency_Score }}%</div>
+        <div class="label">Efficiency · {{ tp.Avg_Marks }}% avg marks</div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Scatter Chart: Effort vs Marks -->
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;margin-bottom:2rem;">
+    <div class="card">
+      <h2 style="font-size:.95rem;font-weight:700;margin-bottom:1rem;">⚡ Effort vs. Outcome (All Students)</h2>
+      <canvas id="reportScatterChart" height="240"></canvas>
+    </div>
+    <div class="card">
+      <h2 style="font-size:.95rem;font-weight:700;margin-bottom:1rem;">📊 Efficiency Score Distribution</h2>
+      <canvas id="reportBarChart" height="240"></canvas>
+    </div>
+  </div>
+
+  <!-- Full Report Table -->
+  <div class="card">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;flex-wrap:wrap;gap:.75rem;">
+      <h2 style="font-size:1rem;font-weight:700;">Full Analytics Report (from Analytics_Report table)</h2>
+      <div class="search-box">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="reportSearch" class="form-control" placeholder="Search…" oninput="filterReports()">
+      </div>
+    </div>
+    <div class="table-container">
+      <table id="reportTable">
+        <thead>
+          <tr>
+            <th>Student Name</th><th>Department</th><th>Year</th>
+            <th>Avg Hours</th><th>Avg Marks</th>
+            <th>Effort-Outcome Gap</th><th>Efficiency Score</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in report_data %}
+          <tr>
+            <td><strong>{{ r.Name }}</strong></td>
+            <td>{{ r.Department }}</td>
+            <td>Year {{ r.Year }}</td>
+            <td>{{ r.Avg_Hours }}h</td>
+            <td style="font-weight:700;color:{% if r.Avg_Marks >= 75 %}var(--green){% elif r.Avg_Marks >= 50 %}var(--yellow){% else %}var(--red){% endif %};">
+              {{ r.Avg_Marks }}%
+            </td>
+            <td style="font-weight:700;color:{% if r.Effort_Outcome_Gap >= 0 %}var(--green){% else %}var(--red){% endif %};">
+              {{ r.Effort_Outcome_Gap }}
+            </td>
+            <td>
+              <div style="display:flex;align-items:center;gap:.5rem;">
+                <div style="flex:1;height:6px;background:rgba(255,255,255,.1);border-radius:3px;overflow:hidden;">
+                  <div style="width:{{ [r.Efficiency_Score, 100]|min }}%;height:100%;background:{% if r.Efficiency_Score >= 75 %}var(--green){% elif r.Efficiency_Score >= 50 %}var(--yellow){% else %}var(--red){% endif %};border-radius:3px;"></div>
+                </div>
+                <span style="font-weight:700;min-width:40px;">{{ r.Efficiency_Score }}%</span>
+              </div>
+            </td>
+            <td>
+              {% if r.Efficiency_Score >= 75 %}
+                <span class="badge badge-green">Excellent</span>
+              {% elif r.Efficiency_Score >= 50 %}
+                <span class="badge badge-yellow">Average</span>
+              {% else %}
+                <span class="badge badge-red">Needs Help</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="8" style="text-align:center;color:var(--text-muted);padding:2rem;">No report data yet. Start logging effort!</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  function filterReports() {
+    const q = document.getElementById('reportSearch').value.toLowerCase();
+    document.querySelectorAll('#reportTable tbody tr').forEach(row => {
+      row.style.display = row.textContent.toLowerCase().includes(q) ? '' : 'none';
+    });
+  }
+
+  // Load chart data from API
+  fetch('/analytics/api/effort-outcome')
+    .then(r => r.json())
+    .then(data => {
+      if (!data.length) return;
+      // Scatter
+      new Chart(document.getElementById('reportScatterChart'), {
+        type: 'scatter',
+        data: {
+          datasets: [{
+            label: 'Students',
+            data: data.map(d => ({ x: parseFloat(d.Avg_Hours), y: parseFloat(d.Avg_Marks), label: d.Name })),
+            backgroundColor: data.map(d => parseFloat(d.Efficiency_Score) >= 75 ? 'rgba(16,185,129,.8)' : parseFloat(d.Efficiency_Score) >= 50 ? 'rgba(245,158,11,.8)' : 'rgba(239,68,68,.8)'),
+            pointRadius: 8,
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: ctx => `${ctx.raw.label}: ${ctx.raw.x}h → ${ctx.raw.y}%`
+              }
+            }
+          },
+          scales: {
+            x: { title: { display:true, text:'Avg Hours/Day', color:'#94a3b8' }, ticks: { color:'#94a3b8' }, grid: { color:'rgba(255,255,255,.05)' } },
+            y: { min:0, max:100, title: { display:true, text:'Avg Marks (%)', color:'#94a3b8' }, ticks: { color:'#94a3b8' }, grid: { color:'rgba(255,255,255,.05)' } }
+          }
+        }
+      });
+      // Bar
+      new Chart(document.getElementById('reportBarChart'), {
+        type: 'bar',
+        data: {
+          labels: data.map(d => d.Name.split(' ')[0]),
+          datasets: [{
+            label: 'Efficiency Score',
+            data: data.map(d => parseFloat(d.Efficiency_Score)),
+            backgroundColor: data.map(d => parseFloat(d.Efficiency_Score) >= 75 ? 'rgba(16,185,129,.7)' : parseFloat(d.Efficiency_Score) >= 50 ? 'rgba(245,158,11,.7)' : 'rgba(239,68,68,.7)'),
+            borderRadius: 6,
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color:'#94a3b8', font:{size:10} }, grid: { color:'rgba(255,255,255,.05)' } },
+            y: { min:0, max:100, ticks: { color:'#94a3b8' }, grid: { color:'rgba(255,255,255,.05)' } }
+          }
+        }
+      });
+    });
+</script>
+{% endblock %}

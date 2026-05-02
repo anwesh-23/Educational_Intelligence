@@ -1,0 +1,76 @@
+{% extends 'base.html' %}
+{% block title %}Admin Dashboard{% endblock %}
+
+{% block content %}
+<div style="padding:2rem;">
+  <h1 style="font-size:1.8rem;font-weight:800;margin-bottom:.25rem;">⚙️ Admin Dashboard</h1>
+  <p style="color:var(--text-secondary);margin-bottom:2rem;">System overview — all entities and user management.</p>
+
+  <!-- System Stats -->
+  <div class="stats-grid stagger" style="margin-bottom:2rem;">
+    <div class="stat-card animate-fade-up"><div class="icon">👤</div><div class="value">{{ stats.students }}</div><div class="label">Students</div></div>
+    <div class="stat-card animate-fade-up"><div class="icon">👩‍🏫</div><div class="value">{{ stats.teachers }}</div><div class="label">Teachers</div></div>
+    <div class="stat-card animate-fade-up"><div class="icon">📚</div><div class="value">{{ stats.subjects }}</div><div class="label">Subjects</div></div>
+    <div class="stat-card animate-fade-up"><div class="icon">📝</div><div class="value">{{ stats.enrollments }}</div><div class="label">Active Enrollments</div></div>
+    <div class="stat-card animate-fade-up"><div class="icon">⏱️</div><div class="value">{{ stats.effort_logs }}</div><div class="label">Effort Log Entries</div></div>
+    <div class="stat-card animate-fade-up"><div class="icon">🎯</div><div class="value">{{ stats.performance_records }}</div><div class="label">Performance Records</div></div>
+  </div>
+
+  <!-- Tables Grid -->
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;margin-bottom:1.5rem;">
+    <!-- Students -->
+    <div class="card">
+      <h2 style="font-size:1rem;font-weight:700;margin-bottom:1rem;color:var(--cyan);">👤 Students</h2>
+      <div class="table-container">
+        <table>
+          <thead><tr><th>ID</th><th>Name</th><th>Dept</th><th>Year</th><th>Email</th></tr></thead>
+          <tbody>
+            {% for s in students %}
+            <tr><td>{{ s.Student_ID }}</td><td><strong>{{ s.Name }}</strong></td><td>{{ s.Department }}</td><td>{{ s.Year }}</td><td style="font-size:.8rem;">{{ s.Email }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Teachers -->
+    <div class="card">
+      <h2 style="font-size:1rem;font-weight:700;margin-bottom:1rem;color:var(--purple-light);">👩‍🏫 Teachers</h2>
+      <div class="table-container">
+        <table>
+          <thead><tr><th>ID</th><th>Name</th><th>Dept</th><th>Email</th></tr></thead>
+          <tbody>
+            {% for t in teachers %}
+            <tr><td>{{ t.Teacher_ID }}</td><td><strong>{{ t.Name }}</strong></td><td>{{ t.Department }}</td><td style="font-size:.8rem;">{{ t.Email }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Users -->
+  <div class="card">
+    <h2 style="font-size:1rem;font-weight:700;margin-bottom:1rem;color:var(--yellow);">🔑 System Users</h2>
+    <div class="table-container">
+      <table>
+        <thead><tr><th>ID</th><th>Email</th><th>Role</th><th>Created</th></tr></thead>
+        <tbody>
+          {% for u in users %}
+          <tr>
+            <td>{{ u.User_ID }}</td>
+            <td>{{ u.Email }}</td>
+            <td>
+              <span class="badge {% if u.Role == 'admin' %}badge-red{% elif u.Role == 'teacher' %}badge-blue{% else %}badge-green{% endif %}">
+                {{ u.Role | capitalize }}
+              </span>
+            </td>
+            <td style="font-size:.8rem;color:var(--text-muted);">{{ u.Created_At }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
